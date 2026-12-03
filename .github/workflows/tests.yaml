@@ -41,4 +41,8 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt -r requirements_lint.txt
-      - run: pytest tests/ -q
+      # Work around Python 3.14 AST alias-location failures in third-party pytest
+      # plugins loaded before test collection; revisit after dependency updates.
+      - run: pytest --assert=plain tests/ -q
+      - name: Frontend dashboard smoke test
+        run: node www/garmin_fitness_card/tests/dashboard.test.cjs
