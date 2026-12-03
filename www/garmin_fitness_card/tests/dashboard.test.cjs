@@ -32,7 +32,12 @@ const e = {
   selector: 'select.garmin_activity_evaluation',
   acwr: 'sensor.garmin_fitness_acwr',
 };
-card._config = { entities: e, graph_days: 90 };
+card._config = {
+  entities: e, graph_days: 90,
+  show_banner: true, show_insights: true, show_graph: true,
+  show_budget: true, show_activity_evaluation: true,
+  banner: '/local/garmin_fitness_card/garmin_fitness_banner.png',
+};
 const snapshot = {
   [e.budget]: { state: '0', attributes: {
     recommended_max_load: 0, remaining_load: 0, canonical_current_load: 63.4,
