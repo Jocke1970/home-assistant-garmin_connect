@@ -1,12 +1,12 @@
 # Garmin Fitness – JS dashboard (frontend dev)
 
 Status: The packaged frontend is now part of the HACS integration and is
-beta-validated through `2026.10.0b3`. This document retains the original dev-test
+beta-validated through `2026.10.0b4`. This document retains the original dev-test
 history where useful.
 
 ## Architecture
 
-- `www/garmin_fitness_card/garmin-fitness-dashboard-card.js`: unified presentation of insights, data quality, recent activity, budget, and activity evaluation. Version `0.1.1-dev.3`.
+- `www/garmin_fitness_card/garmin-fitness-dashboard-card.js`: unified presentation of insights, data quality, recent activity, budget, and activity evaluation. Version `0.1.1-dev.5`.
 - `www/garmin_fitness_card/garmin-fitness-card.js`: independently mounted, persistent graph card for Recorder/LTS, the 7/28/42/90-day ranges, and three expandable sections. Version `0.1.6-dev.2`.
 - Calculations remain exclusively in the backend. The dashboard reads Home Assistant entities and does not call the Garmin API directly.
 - The graph card is mounted once. HA state updates must not recreate it or reset the selected range or expanded sections.
@@ -72,3 +72,25 @@ node www/garmin_fitness_card/tests/dashboard.test.cjs
 ```
 
 The smoke tests cover budget messaging, ACWR explanations, HTML escaping, insights, activity evaluation, and a persistent graph instance. They do not replace complete browser or integration tests.
+
+## Collapsible dashboard design (dev-only, December 2026)
+
+The Garmin Fitness dashboard now follows the compact/expanded layout used by
+BodyFit. **Always visible:** the Garmin Fitness banner, highest-priority Insight
+and its evidence visualization. The header itself is an accessible native
+`<summary>` toggle with a chevron. **Collapsed by default:** all secondary
+Insights, data-quality notices, latest activity, persistent Fitness graph,
+Daily Load Budget and Activity Evaluation with linked Gear.
+
+The native `<details>` keeps all child elements mounted while collapsed;
+Home Assistant state changes only update insight/budget/evaluation content,
+not the graph element. Expand/collapse state is retained during routine HA
+updates and the graph keeps its selected range and expanded subsections.
+Rebuilding/reconfiguring the card resets the native details to collapsed.
+The JavaScript assets in `frontend/` and `www/` remain identical; this is a
+presentation-only change with no new backend calculations.
+
+The candidate is `0.1.1-dev.5` on `dev`, **not** a published beta. Run the
+Node smoke test, CI and an in-HA visual check before promoting the change.
+Earlier b4 installations remain unchanged. After a later HACS update, bump the
+Lovelace resource URL's `?v=` query to avoid retaining old JS in browser cache.

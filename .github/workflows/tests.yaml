@@ -28,7 +28,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - run: pip install -r requirements.txt -r requirements_lint.txt
+      # Pin the tested HA baseline for CI; requirements.txt remains permissive for HACS users.
+      - run: pip install -r requirements.txt -r requirements_lint.txt 'homeassistant==2026.10.0'
       - run: pre-commit run --all-files --hook-stage manual --config .github/pre-commit-config.yaml
 
   tests:
@@ -40,5 +41,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - run: pip install -r requirements.txt -r requirements_lint.txt
-      - run: pytest tests/ -q
+      # Pin the tested HA baseline for CI; requirements.txt remains permissive for HACS users.
+      - run: pip install -r requirements.txt -r requirements_lint.txt 'homeassistant==2026.10.0'
+      # Work around Python 3.14 AST alias-location failures in third-party pytest
+      # plugins loaded before test collection; revisit after dependency updates.
+      - run: pytest --assert=plain tests/ -q
+      - name: Frontend dashboard smoke test
+        run: node www/garmin_fitness_card/tests/dashboard.test.cjs

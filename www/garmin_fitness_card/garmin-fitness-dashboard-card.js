@@ -1,10 +1,10 @@
-/* Garmin Fitness Dashboard v0.1.1-dev.4 — presentation only.
+/* Garmin Fitness Dashboard v0.1.1-dev.5 — presentation only.
  * Keeps the existing garmin-fitness-card graph as a separate, persistent element.
  * No backend calculations, external libraries or build step.
  */
 (() => {
   'use strict';
-  const VERSION = '0.1.1-dev.4';
+  const VERSION = '0.1.1-dev.5';
   const TAG = 'garmin-fitness-dashboard-card';
   const DEFAULTS = Object.freeze({
     insights: 'sensor.garmin_insights_overview',
@@ -95,14 +95,22 @@
       const c = this._config;
       this.shadowRoot.innerHTML = `<style>${this._styles()}</style>
         <ha-card class="dashboard">
-          ${c.show_banner ? `<div class="banner"><img src="${esc(c.banner)}" alt="Garmin Fitness"></div>` : ''}
-          ${c.show_insights ? '<section class="insights" id="insights"></section>' : ''}
-          ${c.show_graph ? '<section class="graph" id="graph"></section>' : ''}
-          ${c.show_budget ? '<section class="budget" id="budget"></section>' : ''}
-          ${c.show_activity_evaluation ? '<section class="evaluation" id="evaluation"></section>' : ''}
+          <details class="dashboard-expand" id="dashboard-expand">
+            <summary class="dashboard-summary" aria-label="Visa eller dölj Garmin Fitness detaljer">
+              ${c.show_banner ? `<div class="banner"><img src="${esc(c.banner)}" alt="Garmin Fitness"></div>` : ''}
+              ${c.show_insights ? '<section class="insights" id="insights"></section>' : ''}
+              <span class="dashboard-chevron" aria-hidden="true">${icon('mdi:chevron-down')}</span>
+            </summary>
+            <div class="dashboard-body">
+              ${c.show_insights ? '<section class="insights" id="secondary-insights"></section>' : ''}
+              ${c.show_graph ? '<section class="graph" id="graph"></section>' : ''}
+              ${c.show_budget ? '<section class="budget" id="budget"></section>' : ''}
+              ${c.show_activity_evaluation ? '<section class="evaluation" id="evaluation"></section>' : ''}
+            </div>
+          </details>
           <footer>Garmin Fitness Dashboard v${VERSION} · Grafkortet har egen version</footer>
         </ha-card>`;
-      this._nodes = Object.fromEntries(['insights', 'graph', 'budget', 'evaluation']
+      this._nodes = Object.fromEntries(['insights', 'secondary-insights', 'graph', 'budget', 'evaluation']
         .map((key) => [key, this.shadowRoot.getElementById(key)]));
       if (!this._eventsBound) {
       this._eventsBound = true;
@@ -144,7 +152,8 @@
       }).join('|');
       if (signature !== this._signature) {
         this._signature = signature;
-        if (this._nodes.insights) this._nodes.insights.innerHTML = this._insightsHtml();
+        if (this._nodes.insights) this._nodes.insights.innerHTML = this._insightsHtml('primary');
+        if (this._nodes['secondary-insights']) this._nodes['secondary-insights'].innerHTML = this._insightsHtml('secondary');
         if (this._nodes.budget) this._nodes.budget.innerHTML = this._budgetHtml();
         if (this._nodes.evaluation) this._nodes.evaluation.innerHTML = this._evaluationHtml();
       }
@@ -173,7 +182,7 @@
       this._graph.hass = this._hass;
     }
 
-    _insightsHtml() {
+    _insightsHtml(mode = 'all') {
       const s = this._state('insights');
       if (!isPresent(s)) return this._panel('mdi:information-outline', 'Insikter', 'Väntar på Garmin Insights.');
       const a = attr(s);
@@ -184,10 +193,12 @@
         ...(quality.stale_fields || [])];
       let html = '';
       if (results.length === 0) {
-        html += this._panel('mdi:check-circle-outline', 'Garmin Insights',
+        if (mode !== 'secondary') html += this._panel('mdi:check-circle-outline', 'Garmin Insights',
           a.status === 'clear' ? 'Inga aktiva insikter just nu.' : 'Inväntar insiktsdata.');
       } else {
         html += results.map((r, index) => {
+          if (mode === 'primary' && index !== 0) return '';
+          if (mode === 'secondary' && index === 0) return '';
           if (!r || typeof r !== 'object') return '';
           const evidence = Array.isArray(r.evidence) ? r.evidence : [];
           const context = index === 0 ? evidence
@@ -197,7 +208,7 @@
             .join(' · ') : '';
           const detail = this._insightDetail(r, a, evidence);
           return `<div class="insight ${index === 0 ? 'primary' : ''} ${esc(r.severity || '')}"
-            data-more-info="${esc(this._config.entities.insights)}" role="button" tabindex="0">
+            ${index === 0 ? '' : `data-more-info="${esc(this._config.entities.insights)}" role="button" tabindex="0"`}>
               ${icon(r.icon || 'mdi:lightbulb-outline', 'insight-icon')}
               <div class="insight-text"><strong>${esc(r.title || 'Insikt')}</strong>
                 <p>${esc(r.message || '')}</p>${context ? `<small>${esc(context)}</small>` : ''}
@@ -205,6 +216,7 @@
               </div></div>`;
         }).join('');
       }
+      if (mode === 'primary') return html;
       if (missing.length) {
         const names = [...new Set(missing.map((v) => QUALITY[v] || String(v).replaceAll('_', ' ')))];
         const recoveryOnly = quality.training_complete === true && quality.load_focus_complete === true &&
@@ -443,6 +455,12 @@
 
     _styles() {
       return `:host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,inherit)}
+        .dashboard-summary{position:relative;display:block;cursor:pointer;list-style:none;outline-offset:-3px}
+        .dashboard-summary::-webkit-details-marker{display:none}.dashboard-summary::marker{content:''}
+        .dashboard-chevron{position:absolute;top:8px;right:9px;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;pointer-events:none;transition:transform .2s ease}
+        .dashboard-chevron ha-icon{--mdc-icon-size:24px}
+        .dashboard-expand[open] .dashboard-chevron{transform:rotate(180deg)}
+        .dashboard-body{border-top:1px solid var(--divider-color,#ddd)}
         *{box-sizing:border-box}.dashboard{display:block;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#fff));border-radius:var(--ha-card-border-radius,12px)}
         .banner img{display:block;width:100%;height:140px;object-fit:cover;object-position:center}
         section{width:100%;min-width:0}section.graph{padding:8px 0}section.graph>garmin-fitness-card{display:block}
