@@ -108,6 +108,19 @@ assert.match(html, /16,8/);
 assert.match(html, /8<\/strong> pass med Training Effect/);
 assert.match(html, /42,0× · gräns 1,5×/);
 assert.match(html, /Senaste aktivitet · Promenad/);
+// Primary insight remains in the compact header; secondary insights move under the expander.
+const primaryInsightHtml = card._insightsHtml('primary');
+const expandedInsightHtml = card._insightsHtml('secondary');
+assert.match(primaryInsightHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+assert.doesNotMatch(primaryInsightHtml, /Återhämtningssignalerna är begränsade|Senaste aktivitet/);
+assert.match(expandedInsightHtml, /Återhämtningssignalerna är begränsade/);
+assert.match(expandedInsightHtml, /Senaste aktivitet · Promenad/);
+assert.doesNotMatch(expandedInsightHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+card._build();
+assert.match(card.shadowRoot.innerHTML, /<details class="dashboard-expand" id="dashboard-expand">/);
+assert.match(card.shadowRoot.innerHTML, /<summary class="dashboard-summary"/);
+assert.match(card.shadowRoot.innerHTML, /id="secondary-insights"/);
+assert.doesNotMatch(card.shadowRoot.innerHTML, /<details[^>]*\sopen\b/);
 html = card._evaluationHtml();
 assert.match(html, /Idag · Promenad/);
 snapshot[e.evaluation].attributes.linked_gear = [
@@ -133,7 +146,7 @@ delete snapshot[e.evaluation].attributes.linked_gear;
 html = card._evaluationHtml();
 assert.doesNotMatch(html, /Utrustning som användes/);
 
-assert.match(html, /Efter passet \(faktisk belastning\)/);
+assert.match(html, /Belastning för passets kalenderdag/);
 assert.doesNotMatch(html, /Undantagen från budgetförbrukning/);
 snapshot[e.budget].attributes.activity_decisions = [{
   activity_id: 42, selected_source: 'hr', intensity_lane: 'low', canonical_trimp: 63.4,
@@ -151,7 +164,7 @@ snapshot[e.acwr].state = '1.81';
 html = card._budgetHtml();
 assert.doesNotMatch(html, /Kontrollera att de avser samma dag|Olika värden är därför förväntade/);
 snapshot[e.acwr].state = '2.48';
-assert.equal(card.cardVersion, '0.1.1-dev.4');
+assert.equal(card.cardVersion, '0.1.1-dev.5');
 assert.ok(sandbox.window.customCards.some((c) => c.type === 'garmin-fitness-dashboard-card'));
 console.log('PASS: frontend smoke assertions (budget, explanatory ACWR, XSS, insights, selection, evaluation, version)');
 
